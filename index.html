@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <title>Αναλυτής & Λίστα Λεξάριθμων</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .main-container { display: flex; gap: 20px; }
+        #textDisplay { width: 60%; height: 400px; padding: 15px; border: 1px solid #ccc; background: white; white-space: pre-wrap; overflow-y: auto; }
+        #resultList { width: 40%; height: 400px; overflow-y: auto; background: #fff; padding: 15px; border: 1px solid #ccc; }
+        .highlight { background-color: #ffeb3b; font-weight: bold; border-radius: 3px; }
+        .list-item { padding: 5px; border-bottom: 1px solid #eee; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<h1>Αναλυτής & Λίστα Εντοπισμού</h1>
+<div class="main-container">
+    <div id="textDisplay" contenteditable="true">Επικόλλησε το κείμενο εδώ...</div>
+    <div id="resultList"><h3>Λίστα Ευρημάτων:</h3></div>
+</div>
+
+<div class="controls" style="margin-top: 15px;">
+    <input type="number" id="targetSum" placeholder="Αριθμός">
+    <button onclick="processAndList()">Αναζήτηση & Μαρκάρισμα</button>
+</div>
+
+<script>
+    const values = {'Α':1,'Β':2,'Γ':3,'Δ':4,'Ε':5,'Ϛ':6,'Ζ':7,'Η':8,'Θ':9,'Ι':10,'Κ':20,'Λ':30,'Μ':40,'Ν':50,'Ξ':60,'Ο':70,'Π':80,'Ϟ':90,'Ρ':100,'Σ':200,'Τ':300,'Υ':400,'Φ':500,'Χ':600,'Ψ':700,'Ω':800,'Ϡ':900};
+
+    function getWordSum(word) {
+        let sum = 0;
+        let cleanWord = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        for (let char of cleanWord) { if (values[char]) sum += values[char]; }
+        return sum;
+    }
+
+    function processAndList() {
+        const display = document.getElementById('textDisplay');
+        const listDiv = document.getElementById('resultList');
+        const target = parseInt(document.getElementById('targetSum').value);
+        let rawText = display.innerText;
+        
+        let words = rawText.split(/([\s,.;:!?()]+)/);
+        let output = "";
+        let foundIndices = new Set();
+        let wordList = rawText.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[\s,.;:!?]+/);
+
+        listDiv.innerHTML = "<h3>Λίστα Ευρημάτων:</h3>";
+
+        // Αναζήτηση και δημιουργία λίστας
+        for (let i = 0; i < wordList.length; i++) {
+            let currentSum = 0;
+            let phrase = [];
+            for (let j = i; j < i + 6 && j < wordList.length; j++) {
+                currentSum += getWordSum(wordList[j]);
+                phrase.push(wordList[j]);
+                
+                if (currentSum === target) {
+                    listDiv.innerHTML += `<div class="list-item">Φράση: <b>${phrase.join(' ')}</b> (Αρ: ${target})</div>`;
+                    for (let k = i; k <= j; k++) foundIndices.add(k);
+                }
+            }
+        }
+
+        // Μαρκάρισμα στο κείμενο
+        let wordCounter = 0;
+        words.forEach(part => {
+            if (part.trim().length > 0 && !part.match(/[\s,.;:!?()]+/)) {
+                output += foundIndices.has(wordCounter) ? `<span class="highlight">${part}</span>` : part;
+                wordCounter++;
+            } else {
+                output += part;
+            }
+        });
+        display.innerHTML = output;
+    }
+</script>
+</body>
+</html>
